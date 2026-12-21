@@ -1,7 +1,7 @@
 (function (global) {
   function hashPin(pin) { let h = 5381; const str = `mangir_pin_salt_${String(pin || '')}`; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h.toString(16); }
   const DEFAULT_PIN_HASH = hashPin('1453');
-  const STORAGE_KEY = 'mangir_portfolio_v7';
+  const STORAGE_KEY = 'mangir_portfolio_v8';
 
   function createDemoState() {
     const fxRate = 51.4431, amdTotalQty = 1.170620873, amdOrigPrice = 515.20, nvdaTotalQty = 0.706324645, nvdaOrigPrice = 145.24, cashTryNow = 0.28;
@@ -9,9 +9,9 @@
     const costScale = (27629.0 - 0.34) / totalAssetsTry;
     const amdAvgCost = Number((amdOrigPrice * costScale).toFixed(4)), nvdaAvgCost = Number((nvdaOrigPrice * costScale).toFixed(4));
     const sibAmdQty = Number((5000.0 / (amdAvgCost * 51.4536)).toFixed(8)), meAmdQty = Number((amdTotalQty - sibAmdQty).toFixed(8));
-    const muQty = 0.071174602, muTradeUsd = 57.83, muCommissionUsd = 1.50, muTotalWithCommUsd = Number((muTradeUsd + muCommissionUsd).toFixed(2));
-    const muUnitPrice = Number((muTradeUsd / muQty).toFixed(4)), muAvgCostWithComm = Number((muTotalWithCommUsd / muQty).toFixed(4));
-    const sibNewDepositTry = Number((muTotalWithCommUsd * fxRate).toFixed(2)), sibTotalInvestedTry = Number((5000.0 + sibNewDepositTry).toFixed(2));
+    const muQty = 0.071174602, muTotalPaidUsd = 57.83, muCommissionUsd = 1.50, muNetStockUsd = Number((muTotalPaidUsd - muCommissionUsd).toFixed(2));
+    const muNetUnitPrice = Number((muNetStockUsd / muQty).toFixed(4)), muEffectiveAvgCost = Number((muTotalPaidUsd / muQty).toFixed(4));
+    const sibNewDepositTry = Number((muTotalPaidUsd * fxRate).toFixed(2)), sibTotalInvestedTry = Number((5000.0 + sibNewDepositTry).toFixed(2));
     return {
       isDemo: false, adminPinHash: DEFAULT_PIN_HASH, fxRate, displayCurrency: 'TRY',
       names: { me: 'Ben', sibling: 'Kardeşim' },
@@ -21,17 +21,17 @@
       assets: [
         { id: 'ast_amd', symbol: 'AMD', name: 'Advanced Micro Devices (Ortak)', market: 'US', currency: 'USD', price: 502.77, holdings: { me: { qty: meAmdQty, avgCost: amdAvgCost }, sibling: { qty: sibAmdQty, avgCost: amdAvgCost } } },
         { id: 'ast_nvda', symbol: 'NVDA', name: 'NVIDIA Corp. (Sadece Ben)', market: 'US', currency: 'USD', price: 141.46, holdings: { me: { qty: nvdaTotalQty, avgCost: nvdaAvgCost }, sibling: { qty: 0, avgCost: 0 } } },
-        { id: 'ast_mu', symbol: 'MU', name: 'Micron Technology (Sadece Kardeşim)', market: 'US', currency: 'USD', price: 796.11, holdings: { me: { qty: 0, avgCost: 0 }, sibling: { qty: muQty, avgCost: muAvgCostWithComm } } },
+        { id: 'ast_mu', symbol: 'MU', name: 'Micron Technology (Sadece Kardeşim)', market: 'US', currency: 'USD', price: 796.11, holdings: { me: { qty: 0, avgCost: 0 }, sibling: { qty: muQty, avgCost: muEffectiveAvgCost } } },
       ],
       transactions: [
         { id: 'tx_init_me', date: '2026-12-21', owner: 'me', type: 'deposit', currency: 'TRY', amount: 22629.0, note: 'Başlangıç sermayesi (NVDA %100 + AMD ortak)' },
         { id: 'tx_init_sibling', date: '2026-12-21', owner: 'sibling', type: 'deposit', currency: 'TRY', amount: 5000.0, note: 'Başlangıç sermayesi (AMD)' },
-        { id: 'tx_sib_deposit_mu', date: '2026-12-21', owner: 'sibling', type: 'deposit', currency: 'USD', amount: muTotalWithCommUsd, note: 'Yeni para girişi ($57,83 MU + $1,50 Midas komisyonu)' },
-        { id: 'tx_sib_buy_mu', date: '2026-12-21', owner: 'sibling', type: 'buy', assetId: 'ast_mu', assetSymbol: 'MU', currency: 'USD', qty: muQty, unitPrice: muUnitPrice, commission: muCommissionUsd, amount: muTotalWithCommUsd, note: 'Kardeşimin yeni para girişiyle Micron (MU) alımı' },
+        { id: 'tx_sib_deposit_mu', date: '2026-12-21', owner: 'sibling', type: 'deposit', currency: 'USD', amount: muTotalPaidUsd, note: 'Yeni para girişi ($56,33 net MU + $1,50 Midas komisyonu = $57,83)' },
+        { id: 'tx_sib_buy_mu', date: '2026-12-21', owner: 'sibling', type: 'buy', assetId: 'ast_mu', assetSymbol: 'MU', currency: 'USD', qty: muQty, unitPrice: muNetUnitPrice, commission: muCommissionUsd, amount: muTotalPaidUsd, note: 'Micron (MU) alımı ($56,33 net + $1,50 komisyon)' },
       ],
       history: [
         { date: 'Başlangıç', totalTry: 27629.0, meTry: 22629.0, siblingTry: 5000.0, fxRate: 51.4536 },
-        { date: '2026-12-21', totalTry: 38332.58, meTry: 29004.73, siblingTry: 9327.85, fxRate },
+        { date: '2026-12-21', totalTry: 38332.21, meTry: 29006.01, siblingTry: 9326.20, fxRate },
       ],
     };
   }
