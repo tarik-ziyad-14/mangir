@@ -1,0 +1,18 @@
+{
+  "name": "mangır — akıllı para yönetimi",
+  "short_name": "mangır",
+  "description": "akıllı para yönetimi ve ortak portföy takip uygulaması",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111D29",
+  "theme_color": "#111D29",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "assets/icon-192.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mangır — akıllı para yönetimi</title>
+  <meta name="theme-color" content="#111D29" />
+  <meta name="description" content="mangır — akıllı para yönetimi ve ortak portföy takibi" />
+  <link rel="icon" type="image/jpeg" href="assets/icon-192.jpg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-logo-wrap">
+            <img src="assets/icon-192.jpg" alt="mangır amblemi" class="brand-logo-img" />
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">mangır</h1>
+            <span class="brand-sub">akıllı para yönetimi</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="fx-pill" title="USD/TRY kuru otomatik güncellenir">
+          <span class="fx-live-dot" id="fxLiveDot" title="Canlı USD/TRY"></span>
+          <span class="fx-label">USD/TRY</span>
+          <input type="number" id="fxRateInput" step="0.0001" min="0.01" aria-label="USD/TRY Kuru" />
+          <span class="fx-change" id="fxChangeBadge"></span>
+          <button type="button" id="fetchFxBtn" class="icon-btn" title="Kuru şimdi güncelle">↻</button>
+        </div>
+
+        <div class="currency-toggle" role="group" aria-label="Görüntüleme Para Birimi">
+          <button type="button" class="toggle-btn active" data-currency="TRY">₺ TL</button>
+          <button type="button" class="toggle-btn" data-currency="USD">$ USD</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="btn btn-live" id="refreshLiveBtn" title="AMD, NVDA ve USD/TRY fiyatlarını canlı çek">⚡ Canlı Güncelle</button>
+        <button type="button" class="btn btn-outline" id="adminLockBtn" title="Düzenleme yapmak için yönetici şifresiyle giriş yap">🔒 Yönetici Girişi</button>
+        <button type="button" class="btn btn-primary admin-only" id="openQuickTxBtn">+ İşlem Ekle</button>
+        <button type="button" class="btn btn-ghost" id="openSettingsBtn" title="Ayarlar ve Yedekleme">⚙ Ayarlar</button>
+      </div>
+    </header>
+
+    <div class="live-bar" id="liveBar">
+      <div class="live-bar-left">
+        <span class="live-dot" id="liveDot"></span>
+        <span id="liveStatusText">Canlı fiyat bağlantısı kontrol ediliyor...</span>
+      </div>
+      <div class="live-bar-right">
+        <label class="auto-refresh-toggle">
+          <input type="checkbox" id="autoRefreshToggle" checked />
+          <span>Otomatik güncelle:</span>
+        </label>
+        <select id="refreshIntervalSelect" class="select-input select-xs" aria-label="Yenileme Sıklığı">
+          <option value="15000" selected>15 sn</option>
+          <option value="30000">30 sn</option>
+          <option value="60000">60 sn</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="demo-banner" id="demoBanner">
+      <div class="demo-banner-text">
+        <span class="badge badge-info">Örnek Veri</span>
+        <span>Sistemi inceleyebilmen için örnek bir portföy yüklendi.</span>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline" id="clearDemoBtn">Örnek Veriyi Temizle</button>
+    </div>
+
+    <nav class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="dashboard" role="tab">📊 Genel Bakış</button>
+      <button type="button" class="tab-btn" data-tab="assets" role="tab">📈 Varlıklar &amp; Adetler</button>
+      <button type="button" class="tab-btn" data-tab="transactions" role="tab">💸 Para Giriş/Çıkış &amp; Geçmiş</button>
+      <button type="button" class="tab-btn" data-tab="simulator" role="tab">🔮 Senaryo Simülatörü</button>
+    </nav>
+
+    <main class="main-content">
+      <section class="tab-panel active" id="tab-dashboard">
+        <div class="hero-grid">
+          <div class="card hero-card">
+            <div class="card-header-row">
+              <span class="card-kicker">TOPLAM PORTFÖY</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="pill-subtle" id="totalSecondaryValue">≈ $0.00</span>
+                <button type="button" class="btn btn-sm btn-outline" id="copyWhatsappBtn">📋 WhatsApp Özeti</button>
+              </div>
+            </div>
+            <div class="hero-value" id="totalPortfolioValue">₺0,00</div>
+            <div class="hero-metrics">
+              <div class="metric-item"><span class="metric-label">Net Yatırılan Ana Para</span><strong id="totalNetInvested">₺0,00</strong></div>
+              <div class="metric-item"><span class="metric-label">Toplam Kâr / Zarar</span><strong id="totalPnl" class="pnl-neutral">₺0,00 (%0,00)</strong></div>
+              <div class="metric-item"><span class="metric-label">Toplam Nakit</span><strong id="totalCashValue">₺0,00</strong></div>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-header-row"><h2 class="card-title">Pay Dağılımı</h2><span class="card-sub">Güncel Değer Bazlı</span></div>
+            <div class="donut-wrapper" id="shareDonutContainer"></div>
+          </div>
+        </div>
+
+        <div class="persons-grid" id="personCardsContainer"></div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header-row">
+            <div><h2 class="card-title">Varlık Bazlı Pay Kırılımı</h2><p class="card-sub">Her varlıkta kimin ne kadar payı olduğunu hızlıca gör</p></div>
+            <button type="button" class="btn btn-sm btn-ghost" data-jump-tab="assets">Tümünü Yönet →</button>
+          </div>
+          <div id="assetBreakdownChart" class="breakdown-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <div><h2 class="card-title">Zaman İçinde Portföy Büyümesi (TL)</h2><p class="card-sub">Günlük değerler otomatik kaydedilir</p></div>
+          </div>
+          <div id="historyChartContainer"></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-assets">
+        <div class="section-toolbar">
+          <div><h2 class="section-title">Varlıklar ve Kişi Bazlı Adetler</h2><p class="section-sub">Fiyatlar canlı güncellenir; yönetici modunda manuel düzenleme yapabilirsin.</p></div>
+          <div class="toolbar-actions">
+            <select id="assetFilterMarket" class="select-input"><option value="ALL">Tüm Piyasalar</option><option value="BIST">BIST (TL)</option><option value="US">ABD Borsası (USD)</option><option value="FUND">Yatırım Fonu (TL)</option><option value="CRYPTO">Kripto / Emtia</option></select>
+            <button type="button" class="btn btn-primary admin-only" id="openAddAssetBtn">+ Yeni Varlık Ekle</button>
+          </div>
+        </div>
+        <div class="cash-strip" id="cashStripContainer"></div>
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table class="data-table" id="assetsTable">
+              <thead><tr><th>Varlık</th><th class="num">Güncel Fiyat</th><th class="num" id="thPersonA">Benim Payım</th><th class="num" id="thPersonB">Kardeşimin Payı</th><th class="num">Toplam Değer</th><th class="actions-col">İşlemler</th></tr></thead>
+              <tbody id="assetsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="assetsEmptyState"><p>Henüz kayıtlı varlık yok.</p><button type="button" class="btn btn-primary admin-only" id="emptyAddAssetBtn">+ İlk Varlığı Ekle</button></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-transactions">
+        <div class="section-toolbar">
+          <div><h2 class="section-title">Para Giriş / Çıkış &amp; Alım-Satım Geçmişi</h2><p class="section-sub">Para ekleme ve çekme işlemleri kişi bazlı ayrı hesaplanır.</p></div>
+          <div class="toolbar-actions">
+            <select id="txFilterOwner" class="select-input"><option value="ALL">Herkes</option><option value="me">Ben</option><option value="sibling">Kardeşim</option></select>
+            <select id="txFilterType" class="select-input"><option value="ALL">Tüm İşlemler</option><option value="deposit">Para Girişi</option><option value="withdraw">Para Çıkışı</option><option value="fx_convert">Döviz Çevir</option><option value="buy">Varlık Alımı</option><option value="sell">Varlık Satışı</option><option value="dividend">Temettü</option></select>
+            <button type="button" class="btn btn-primary admin-only" id="openTxFromTabBtn">+ Yeni İşlem</button>
+          </div>
+        </div>
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead><tr><th>Tarih</th><th>Kişi</th><th>İşlem</th><th>Varlık / Detay</th><th class="num">Adet / Fiyat</th><th class="num">Toplam Tutar</th><th class="actions-col">Sil</th></tr></thead>
+              <tbody id="txTableBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="txEmptyState"><p>Henüz işlem kaydı bulunmuyor.</p></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-simulator">
+        <div class="section-toolbar">
+          <div><h2 class="section-title">Senaryo &amp; Pay Değişim Simülatörü</h2><p class="section-sub">Fiyat değişimi, para giriş/çıkışı veya kur hareketlerinin paylarınıza etkisini anlık test et.</p></div>
+          <button type="button" class="btn btn-ghost" id="resetSimBtn">Simülasyonu Sıfırla</button>
+        </div>
+        <div class="sim-grid">
+          <div class="card sim-controls">
+            <h3 class="card-title">1. Piyasa / Varlık Değer Değişimi</h3>
+            <div class="form-group"><label for="simTargetAsset">Hangi varlık değişsin?</label><select id="simTargetAsset" class="select-input full-width"></select></div>
+            <div class="form-group"><div class="slider-header"><label for="simPriceChange">Fiyat Değişimi</label><strong id="simPriceChangeLabel" class="accent-text">%0</strong></div><input type="range" id="simPriceChange" min="-60" max="150" value="0" step="1" class="range-slider" /><div class="range-ticks"><span>-%60</span><span>%0</span><span>+%50</span><span>+%150</span></div></div>
+            <hr class="divider" />
+            <h3 class="card-title">2. Para Girişi / Çıkışı Etkisi</h3>
+            <div class="form-row"><div class="form-group"><label for="simCashOwner">Kişi</label><select id="simCashOwner" class="select-input full-width"><option value="me">Ben</option><option value="sibling">Kardeşim</option></select></div><div class="form-group"><label for="simCashDirection">Yön</label><select id="simCashDirection" class="select-input full-width"><option value="deposit">Para Ekle (+)</option><option value="withdraw">Para Çek (-)</option></select></div></div>
+            <div class="form-row"><div class="form-group"><label for="simCashAmount">Tutar</label><input type="number" id="simCashAmount" class="text-input" placeholder="0" min="0" step="100" value="0" /></div><div class="form-group"><label for="simCashCurrency">Para Birimi</label><select id="simCashCurrency" class="select-input full-width"><option value="TRY">₺ TL</option><option value="USD">$ USD</option></select></div></div>
+            <hr class="divider" />
+            <h3 class="card-title">3. USD/TRY Kur Senaryosu</h3>
+            <div class="form-group"><div class="slider-header"><label for="simFxSlider">Simüle Edilen Dolar Kuru</label><strong id="simFxLabel" class="accent-text">₺0,00</strong></div><input type="range" id="simFxSlider" min="20" max="80" value="51" step="0.25" class="range-slider" /></div>
+          </div>
+          <div class="card sim-results"><h3 class="card-title">Simülasyon Sonucu (Mevcut vs. Senaryo)</h3><div id="simResultsContainer"></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="assetModal"><div class="modal"><div class="modal-header"><h3 id="assetModalTitle">Yeni Varlık Ekle</h3><button type="button" class="icon-btn close-modal" data-close="assetModal">✕</button></div><form id="assetForm" class="modal-body"><input type="hidden" id="assetEditId" /><div class="form-row"><div class="form-group"><label for="assetSymbol">Sembol / Kod *</label><input type="text" id="assetSymbol" class="text-input" required /></div><div class="form-group"><label for="assetName">Varlık Adı</label><input type="text" id="assetName" class="text-input" /></div></div><div class="form-row"><div class="form-group"><label for="assetMarket">Piyasa</label><select id="assetMarket" class="select-input full-width"><option value="BIST">BIST (₺ TL)</option><option value="US">ABD Borsası ($ USD)</option><option value="FUND">Yatırım Fonu (₺ TL)</option><option value="CRYPTO">Kripto / Emtia ($ USD)</option></select></div><div class="form-group"><label for="assetCurrency">Para Birimi</label><select id="assetCurrency" class="select-input full-width"><option value="TRY">₺ TRY</option><option value="USD">$ USD</option></select></div></div><div class="form-group"><label for="assetPrice">Güncel Birim Fiyat *</label><input type="number" id="assetPrice" class="text-input" step="any" min="0" required /></div><div class="split-box"><div class="split-col person-a-box"><h4 id="assetModalPersonALabel">Benim Payım</h4><div class="form-group"><label for="assetMyQty">Adet</label><input type="number" id="assetMyQty" class="text-input" step="any" min="0" value="0" /></div><div class="form-group"><label for="assetMyAvgCost">Ortalama Maliyet</label><input type="number" id="assetMyAvgCost" class="text-input" step="any" min="0" value="0" /></div></div><div class="split-col person-b-box"><h4 id="assetModalPersonBLabel">Kardeşimin Payı</h4><div class="form-group"><label for="assetSibQty">Adet</label><input type="number" id="assetSibQty" class="text-input" step="any" min="0" value="0" /></div><div class="form-group"><label for="assetSibAvgCost">Ortalama Maliyet</label><input type="number" id="assetSibAvgCost" class="text-input" step="any" min="0" value="0" /></div></div></div><div class="modal-footer"><button type="button" class="btn btn-ghost" data-close="assetModal">İptal</button><button type="submit" class="btn btn-primary">Kaydet</button></div></form></div></div>
+
+  <div class="modal-backdrop hidden" id="txModal"><div class="modal"><div class="modal-header"><h3>Yeni İşlem Kaydet</h3><button type="button" class="icon-btn close-modal" data-close="txModal">✕</button></div><form id="txForm" class="modal-body"><div class="tx-type-tabs tx-type-tabs-6" id="txTypeTabs"><button type="button" class="tx-type-btn active" data-tx-type="deposit">＋ Para Girişi</button><button type="button" class="tx-type-btn" data-tx-type="withdraw">－ Para Çıkışı</button><button type="button" class="tx-type-btn" data-tx-type="fx_convert">💱 Döviz Çevir</button><button type="button" class="tx-type-btn" data-tx-type="buy">📈 Varlık Al</button><button type="button" class="tx-type-btn" data-tx-type="sell">📉 Varlık Sat</button><button type="button" class="tx-type-btn" data-tx-type="dividend">💰 Temettü</button></div><input type="hidden" id="txType" value="deposit" /><div class="form-row"><div class="form-group" id="txOwnerGroup"><label for="txOwner">İşlem Sahibi</label><select id="txOwner" class="select-input full-width"><option value="me">Ben</option><option value="sibling">Kardeşim</option><option value="both" class="hidden" id="txOwnerBothOpt">Ortak (İkimiz Birden)</option></select></div><div class="form-group"><label for="txDate">Tarih</label><input type="date" id="txDate" class="text-input" required /></div></div><div id="txCashFields"><div class="form-row"><div class="form-group"><label for="txAmount">Tutar *</label><input type="number" id="txAmount" class="text-input" step="any" min="0.01" /></div><div class="form-group"><label for="txCurrency">Para Birimi</label><select id="txCurrency" class="select-input full-width"><option value="TRY">₺ TL</option><option value="USD">$ USD</option></select></div></div></div><div id="txFxFields" class="hidden"><div class="form-row"><div class="form-group"><label for="txFxDir">Çevirme Yönü</label><select id="txFxDir" class="select-input full-width"><option value="TRY_TO_USD">₺ TL → $ USD Al</option><option value="USD_TO_TRY">$ USD → ₺ TL Sat</option></select></div><div class="form-group"><label for="txFxRate">İşlem Kuru</label><input type="number" id="txFxRate" class="text-input" step="any" min="0.01" /></div></div><div class="form-group"><label for="txFxAmount" id="txFxAmountLabel">Çevrilecek Tutar *</label><input type="number" id="txFxAmount" class="text-input" step="any" min="0.01" /></div></div><div id="txAssetFields" class="hidden"><div class="form-group"><label for="txAssetId">Varlık *</label><select id="txAssetId" class="select-input full-width"></select></div><div class="form-row"><div class="form-group"><label for="txQty">Adet *</label><input type="number" id="txQty" class="text-input" step="any" min="0.000001" /></div><div class="form-group"><label for="txUnitPrice">Birim Fiyat *</label><input type="number" id="txUnitPrice" class="text-input" step="any" min="0.0001" /></div></div><div class="form-group"><label for="txCommission">Komisyon</label><input type="number" id="txCommission" class="text-input" step="any" min="0" value="0" /></div><div id="txSharedSplitBox" class="split-box hidden" style="margin-bottom:14px"><div class="split-col person-a-box"><h4 id="txSharedMeLabel">Benim Payım (%)</h4><input type="number" id="txSharedMePct" class="text-input full-width" min="0" max="100" step="0.1" value="78.8" /></div><div class="split-col person-b-box"><h4 id="txSharedSibLabel">Kardeşimin Payı (%)</h4><input type="number" id="txSharedSibPct" class="text-input full-width" min="0" max="100" step="0.1" value="21.2" /></div></div><label class="checkbox-row"><input type="checkbox" id="txAffectCash" checked /><span id="txAffectCashLabel">Nakitten otomatik düş</span></label></div><div id="txDividendFields" class="hidden"><div class="form-group"><label for="txDivAssetId">Varlık *</label><select id="txDivAssetId" class="select-input full-width"></select></div><div class="form-group"><label for="txDivAmount">Net Temettü *</label><input type="number" id="txDivAmount" class="text-input" step="any" min="0.0001" /></div></div><div class="form-group"><label for="txNote">Not</label><input type="text" id="txNote" class="text-input" /></div><div class="tx-preview-box" id="txPreviewBox"></div><div class="modal-footer"><button type="button" class="btn btn-ghost" data-close="txModal">İptal</button><button type="submit" class="btn btn-primary">İşlemi Uygula</button></div></form></div></div>
+
+  <div class="modal-backdrop hidden" id="settingsModal"><div class="modal"><div class="modal-header"><h3>Ayarlar &amp; Veri Yönetimi</h3><button type="button" class="icon-btn close-modal" data-close="settingsModal">✕</button></div><div class="modal-body"><div class="admin-only"><div class="form-row"><div class="form-group"><label for="settingNameMe">1. Kişi Adı</label><input type="text" id="settingNameMe" class="text-input" /></div><div class="form-group"><label for="settingNameSibling">2. Kişi Adı</label><input type="text" id="settingNameSibling" class="text-input" /></div></div><button type="button" class="btn btn-primary full-width" id="saveNamesBtn">İsimleri ve Sabit Sermayeyi Kaydet</button><div class="form-row" style="margin-top:14px"><div class="form-group"><label for="settingInvMe">1. Kişi Sabit Ana Para (₺ TL)</label><input type="number" id="settingInvMe" class="text-input" step="any" /></div><div class="form-group"><label for="settingInvSib">2. Kişi Sabit Ana Para (₺ TL)</label><input type="number" id="settingInvSib" class="text-input" step="any" /></div></div><hr class="divider" /><h4 class="sub-heading">🔐 Yönetici Şifresi (PIN) Değiştir</h4><div class="form-row"><div class="form-group"><label for="settingNewPin">Yeni Şifre</label><input type="password" id="settingNewPin" class="text-input" /></div><div class="form-group" style="justify-content:flex-end"><button type="button" class="btn btn-outline" id="savePinBtn">Şifreyi Güncelle</button></div></div><hr class="divider" /></div><h4 class="sub-heading">📱 Paylaşım Adresi</h4><div class="lan-box" id="lanUrlBox">Adres yükleniyor...</div><hr class="divider" /><h4 class="sub-heading">Yedekleme &amp; Dışa Aktarım</h4><div class="btn-stack"><button type="button" class="btn btn-outline" id="exportJsonBtn">⬇ JSON Yedek İndir</button><label class="btn btn-outline file-btn admin-only">⬆ JSON Yedek Yükle<input type="file" id="importJsonInput" accept=".json" hidden /></label><button type="button" class="btn btn-outline" id="exportCsvBtn">📊 Excel (CSV) Raporu İndir</button></div><div class="admin-only"><hr class="divider" /><h4 class="sub-heading danger-text">Veri Sıfırlama</h4><div class="btn-stack"><button type="button" class="btn btn-ghost" id="loadDemoBtn">Başlangıç Portföyünü Geri Yükle</button><button type="button" class="btn btn-danger" id="wipeAllBtn">Tüm Verileri Sıfırla</button></div></div></div></div></div>
+
+  <div class="modal-backdrop hidden" id="pinModal"><div class="modal" style="max-width:400px"><div class="modal-header"><h3>🔐 Yönetici Girişi</h3><button type="button" class="icon-btn close-modal" data-close="pinModal">✕</button></div><form id="pinForm" class="modal-body"><p class="muted-text">Site şu an <strong>Salt Okunur</strong> modda. Düzenleme için yönetici şifresini girin.</p><div class="form-group"><label for="pinInput">Yönetici Şifresi</label><input type="password" id="pinInput" class="text-input" required /></div><div class="modal-footer"><button type="button" class="btn btn-ghost" data-close="pinModal">İptal</button><button type="submit" class="btn btn-primary">Kilidi Aç</button></div></form></div></div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="js/store.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
