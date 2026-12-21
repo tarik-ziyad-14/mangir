@@ -1,41 +1,168 @@
 (function (global) {
-  function hashPin(pin) { let h = 5381; const str = `mangir_pin_salt_${String(pin || '')}`; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h.toString(16); }
+  function hashPin(pin) {
+    let h = 5381;
+    const str = `mangir_pin_salt_${String(pin || '')}`;
+    for (let i = 0; i < str.length; i++) {
+      h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+    }
+    return h.toString(16);
+  }
+
   const DEFAULT_PIN_HASH = hashPin('1453');
-  const STORAGE_KEY = 'midaspay_portfolio_v4';
+  const STORAGE_KEY = 'mangir_portfolio_v5';
 
   function createDemoState() {
-    const fxRate = 51.4536, amdTotalQty = 1.170620873, amdPrice = 515.20, nvdaTotalQty = 0.706324645, nvdaPrice = 145.24, cashTryTotal = 0.34;
-    const totalAssetsTry = (amdTotalQty * amdPrice + nvdaTotalQty * nvdaPrice) * fxRate;
+    const fxRate = 51.402;
+    const amdOrigTotalQty = 1.170620873;
+    const amdOrigPrice = 515.20;
+    const nvdaTotalQty = 0.706324645;
+    const nvdaPrice = 145.24;
+    const cashTryTotal = 0.34;
+
+    const totalAssetsTry = (amdOrigTotalQty * amdOrigPrice + nvdaTotalQty * nvdaPrice) * 51.4536;
     const costScale = (27629.0 - cashTryTotal) / totalAssetsTry;
-    const amdAvgCost = Number((amdPrice * costScale).toFixed(4)), nvdaAvgCost = Number((nvdaPrice * costScale).toFixed(4));
-    const sibAmdQty = Number((5000.0 / (amdAvgCost * fxRate)).toFixed(8)), meAmdQty = Number((amdTotalQty - sibAmdQty).toFixed(8));
+    const amdAvgCost = Number((amdOrigPrice * costScale).toFixed(4));
+    const nvdaAvgCost = Number((nvdaPrice * costScale).toFixed(4));
+
+    const sibOrigAmdQty = Number((5000.0 / (amdAvgCost * 51.4536)).toFixed(8));
+    const meAmdQty = Number((amdOrigTotalQty - sibOrigAmdQty).toFixed(8));
+
+    const muQty = 0.071174602;
+    const muTotalUsd = 57.83;
+    const muAvgCost = Number((muTotalUsd / muQty).toFixed(4));
+    const amdSoldForMu = Number((muTotalUsd / 508.4).toFixed(8));
+    const sibRemainingAmdQty = Number(Math.max(0, sibOrigAmdQty - amdSoldForMu).toFixed(8));
+
     return {
-      isDemo: false, adminPinHash: DEFAULT_PIN_HASH, fxRate, displayCurrency: 'TRY',
+      isDemo: false,
+      adminPinHash: DEFAULT_PIN_HASH,
+      fxRate,
+      displayCurrency: 'TRY',
       names: { me: 'Ben', sibling: 'Kardeşim' },
       netInvestedTry: { me: 22629.0, sibling: 5000.0 },
-      cash: { me: { TRY: cashTryTotal, USD: 0 }, sibling: { TRY: 0, USD: 0 } },
-      realizedPnl: { me: { TRY: 0, USD: 0 }, sibling: { TRY: 0, USD: 0 } },
+      cash: {
+        me: { TRY: cashTryTotal, USD: 0 },
+        sibling: { TRY: 0, USD: 0 },
+      },
+      realizedPnl: {
+        me: { TRY: 0, USD: 0 },
+        sibling: { TRY: 0, USD: 0 },
+      },
       assets: [
-        { id: 'ast_amd', symbol: 'AMD', name: 'Advanced Micro Devices (Ortak)', market: 'US', currency: 'USD', price: amdPrice, holdings: { me: { qty: meAmdQty, avgCost: amdAvgCost }, sibling: { qty: sibAmdQty, avgCost: amdAvgCost } } },
-        { id: 'ast_nvda', symbol: 'NVDA', name: 'NVIDIA Corp. (Sadece Ben)', market: 'US', currency: 'USD', price: nvdaPrice, holdings: { me: { qty: nvdaTotalQty, avgCost: nvdaAvgCost }, sibling: { qty: 0, avgCost: 0 } } },
+        {
+          id: 'ast_amd',
+          symbol: 'AMD',
+          name: 'Advanced Micro Devices (Ortak)',
+          market: 'US',
+          currency: 'USD',
+          price: 508.4,
+          holdings: {
+            me: { qty: meAmdQty, avgCost: amdAvgCost },
+            sibling: { qty: sibRemainingAmdQty, avgCost: amdAvgCost },
+          },
+        },
+        {
+          id: 'ast_nvda',
+          symbol: 'NVDA',
+          name: 'NVIDIA Corp. (Sadece Ben)',
+          market: 'US',
+          currency: 'USD',
+          price: 144.1,
+          holdings: {
+            me: { qty: nvdaTotalQty, avgCost: nvdaAvgCost },
+            sibling: { qty: 0, avgCost: 0 },
+          },
+        },
+        {
+          id: 'ast_mu',
+          symbol: 'MU',
+          name: 'Micron Technology (Sadece Kardeşim)',
+          market: 'US',
+          currency: 'USD',
+          price: 790.48,
+          holdings: {
+            me: { qty: 0, avgCost: 0 },
+            sibling: { qty: muQty, avgCost: muAvgCost },
+          },
+        },
       ],
       transactions: [
-        { id: 'tx_init_me', date: '2026-12-21', owner: 'me', type: 'deposit', currency: 'TRY', amount: 22629.0, note: 'Başlangıç sermayesi (NVDA %100 + AMD ortak)' },
-        { id: 'tx_init_sibling', date: '2026-12-21', owner: 'sibling', type: 'deposit', currency: 'TRY', amount: 5000.0, note: 'Başlangıç sermayesi (Sadece AMD)' },
+        {
+          id: 'tx_init_me',
+          date: '2026-12-21',
+          owner: 'me',
+          type: 'deposit',
+          currency: 'TRY',
+          amount: 22629.0,
+          note: 'Başlangıç sermayesi (NVDA %100 + AMD ortak)',
+        },
+        {
+          id: 'tx_init_sibling',
+          date: '2026-12-21',
+          owner: 'sibling',
+          type: 'deposit',
+          currency: 'TRY',
+          amount: 5000.0,
+          note: 'Başlangıç sermayesi',
+        },
+        {
+          id: 'tx_sib_sell_amd_for_mu',
+          date: '2026-12-21',
+          owner: 'sibling',
+          type: 'sell',
+          assetId: 'ast_amd',
+          assetSymbol: 'AMD',
+          currency: 'USD',
+          qty: amdSoldForMu,
+          unitPrice: 508.4,
+          commission: 0,
+          amount: muTotalUsd,
+          note: 'Micron (MU) alımı için AMD payından geçiş',
+        },
+        {
+          id: 'tx_sib_buy_mu',
+          date: '2026-12-21',
+          owner: 'sibling',
+          type: 'buy',
+          assetId: 'ast_mu',
+          assetSymbol: 'MU',
+          currency: 'USD',
+          qty: muQty,
+          unitPrice: muAvgCost,
+          commission: 0,
+          amount: muTotalUsd,
+          note: 'Kardeşimin payından Micron Technology alımı',
+        },
       ],
       history: [
-        { date: 'Başlangıç', totalTry: 27629.0, meTry: 22629.0, siblingTry: 5000.0, fxRate },
-        { date: '2026-12-21', totalTry: 36310.65, meTry: 29739.52, siblingTry: 6571.13, fxRate },
+        { date: 'Başlangıç', totalTry: 27629.0, meTry: 22629.0, siblingTry: 5000.0, fxRate: 51.4536 },
+        { date: '2026-12-21', totalTry: 35785.0, meTry: 29382.0, siblingTry: 6403.0, fxRate },
       ],
     };
   }
 
-  function createEmptyState(existingNames = { me: 'Ben', sibling: 'Kardeşim' }, fxRate = 51.45) { return { isDemo: false, adminPinHash: DEFAULT_PIN_HASH, fxRate, displayCurrency: 'TRY', names: { ...existingNames }, netInvestedTry: { me: 0, sibling: 0 }, cash: { me: { TRY: 0, USD: 0 }, sibling: { TRY: 0, USD: 0 } }, realizedPnl: { me: { TRY: 0, USD: 0 }, sibling: { TRY: 0, USD: 0 } }, assets: [], transactions: [], history: [] }; }
+  function createEmptyState(existingNames = { me: 'Ben', sibling: 'Kardeşim' }, fxRate = 51.45) {
+    return {
+      isDemo: false,
+      adminPinHash: DEFAULT_PIN_HASH,
+      fxRate,
+      displayCurrency: 'TRY',
+      names: { ...existingNames },
+      netInvestedTry: { me: 0, sibling: 0 },
+      cash: { me: { TRY: 0, USD: 0 }, sibling: { TRY: 0, USD: 0 } },
+      realizedPnl: { me: { TRY: 0, USD: 0 }, sibling: { TRY: 0, USD: 0 } },
+      assets: [],
+      transactions: [],
+      history: [],
+    };
+  }
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return createDemoState();
-      const parsed = JSON.parse(raw); if (!parsed || !Array.isArray(parsed.assets)) return createDemoState();
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDemoState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.assets)) return createDemoState();
       parsed.realizedPnl = parsed.realizedPnl || { me: { TRY: 0, USD: 0 }, sibling: { TRY: 0, USD: 0 } };
       parsed.cash = parsed.cash || { me: { TRY: 0, USD: 0 }, sibling: { TRY: 0, USD: 0 } };
       parsed.netInvestedTry = parsed.netInvestedTry || { me: 0, sibling: 0 };
@@ -46,7 +173,9 @@
       parsed.displayCurrency = parsed.displayCurrency === 'USD' ? 'USD' : 'TRY';
       parsed.adminPinHash = parsed.adminPinHash || DEFAULT_PIN_HASH;
       return parsed;
-    } catch { return createDemoState(); }
+    } catch {
+      return createDemoState();
+    }
   }
 
   function saveState(state) { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
